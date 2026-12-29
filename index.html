@@ -286,23 +286,27 @@ async function pull(){if(!box.key)return'nokey';const r=await fetch('data.enc?'+
  for(const[p,l]of Object.entries(n))if(l.d?.st==='check'&&l.u&&Object.entries(n).some(([q,m])=>q!==p&&q.startsWith('ideas/')&&m.d?.sym===l.d.sym&&m.d.entry))delete n[p];
  box.docs=n;box.at=o.at;keep();return'ok'}
 /* ---- live prices from my own Google Sheet ---- */
-async function feed(q){const c=new AbortController,t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(box.feed+'?'+new URLSearchParams(q),{signal:c.signal});const j=await r.json();if(j.error)throw Error(j.error);return j}finally{clearTimeout(t)}}
+async function feed(q){const c=new AbortController;let late=false;const t=setTimeout(()=>{late=true;c.abort()},90000);try{let r;
+ try{r=await fetch(box.feed+'?'+new URLSearchParams(q),{signal:c.signal,cache:'no-store'})}catch(e){throw Error(late?'Google took too long. Press refresh again':navigator.onLine===false?'no internet':'Google refused the link. In Apps Script, check that "Who has access" is Anyone')}
+ const x=await r.text();let j;try{j=JSON.parse(x)}catch(e){throw Error(/doGet/.test(x)?'the code was not saved before deploying. Make a new deployment':/sign in|accounts\.google/i.test(x)?'the link asks for sign-in. Set "Who has access" to Anyone':'the link opened a page, not prices (code '+r.status+')')}
+ if(j.error)throw Error('Google script says: '+String(j.error).slice(0,140));return j}finally{clearTimeout(t)}}
 const why=(m,all,nf)=>{const x=m.va?m.v/m.va:0,peers=all.filter(y=>y.c===m.c&&y.s!==m.s),same=peers.filter(y=>m.p>0?y.p>=.7:y.p<=-.7).length,o=[];
  if(peers.length>1&&same>=peers.length*.6)o.push(`The whole ${m.c} sector is ${m.p>0?'up':'down'} (${same} of ${peers.length} others)`);
  else if(nf!=null&&Math.abs(nf)>=.8&&nf*m.p>0)o.push(`The market is also ${nf>0?'up':'down'} (Nifty ${pc(nf)})`);
  else o.push('Company-specific move: its sector is not moving the same way');
  if(x>=1.5)o.push(`${x.toFixed(1)} times normal volume, so ${m.p>0?'strong buying':m.p<0?'heavy selling':'big trades'}`);else if(x)o.push('volume is not unusual');
  return o.join('; ')+'.'};
-async function pullLive(k){const own=[...new Set([...H.map(h=>h.id),...X.filter(i=>/new|wait|paper/.test(i.st)).map(i=>uid(i.sym)),...C.map(x=>uid(x.sym))])],q={},w=x=>k==='all'||k===x;
- if(w('td')||w('st')||w('tr')){if(own.length)q.s=own.map(nse).join(',');q.i='INDEXNSE:NIFTY_50,INDEXBOM:SENSEX,INDEXNSE:NIFTY_BANK,CURRENCY:USDINR,INDEXSP:.INX'}
- if(w('tr'))q.m=BIG.map(b=>b.s).join(',');if(w('ipo'))q.ipo=1;if(!Object.keys(q).length)return 0;
+async function pullLive(k){if(k!=='all')return part(k);const n=await part('st');emitAll();stocks();for(const x of['big','ipo'])try{await part(x);emitAll()}catch(e){}return n}
+async function part(k){const own=[...new Set([...H.map(h=>h.id),...X.filter(i=>/new|wait|paper/.test(i.st)).map(i=>uid(i.sym)),...C.map(x=>uid(x.sym))])],q={};
+ if(k==='td'||k==='st'||k==='tr'){if(own.length)q.s=own.map(nse).join(',');q.i='INDEXNSE:NIFTY_50,INDEXBOM:SENSEX,INDEXNSE:NIFTY_BANK,CURRENCY:USDINR,INDEXSP:.INX'}
+ if(k==='tr'||k==='big')q.m=BIG.map(b=>b.s).join(',');if(k==='ipo')q.ipo=1;if(!Object.keys(q).length)return 0;
  const j=await feed(q),at=hm(Date.now());let n=0;
  for(const[s,z]of Object.entries(j.s||{})){const id=uid(s),p=num(z.price);if(!(p>0))continue;n++;const h=H.find(x=>x.id===id),ta=z.time?hm(z.time):at;
   if(h){const m=today().slice(0,7),hist=[...(h.hist||[]).filter(y=>y.m!==m),{m,p}].slice(-13);live('holdings/'+id,{price:p,asOf:ta,chg:num(z.chg),hi:num(z.hi)||h.hi||null,lo:num(z.lo)||h.lo||null,hist,url:'https://www.google.com/finance/quote/'+encodeURIComponent(s)+':NSE'})}
   for(const i of X)if(uid(i.sym)===id&&/new|wait|paper/.test(i.st))live('ideas/'+i.id,{now:p,nowAt:ta});for(const x of C)if(uid(x.sym)===id)live('closed/'+x.id,{now:p})}
  if(n)lastPx=box.px=at;
  if(j.i){const nm=['Nifty 50','Sensex','Bank Nifty','US dollar','S&P 500'];box.mk=q.i.split(',').map((s,x)=>({n:nm[x],p:num(j.i[s]?.price),c:num(j.i[s]?.chg)})).filter(x=>x.p)}
- if(j.m){const a=BIG.map(b=>({...b,...j.m[b.s]})).map(b=>({s:b.s,n:b.n,c:b.c,px:num(b.price),p:num(b.chg),v:num(b.vol),va:num(b.avgvol)})).filter(b=>b.px&&b.p!=null),nf=num(j.i?.['INDEXNSE:NIFTY_50']?.chg);
+ if(j.m){const a=BIG.map(b=>({...b,...j.m[b.s]})).map(b=>({s:b.s,n:b.n,c:b.c,px:num(b.price),p:num(b.chg),v:num(b.vol),va:num(b.avgvol)})).filter(b=>b.px&&b.p!=null),nf=num(j.i?.['INDEXNSE:NIFTY_50']?.chg)??box.mk?.[0]?.c;
   if(a.length>20){const by=[...a].sort((x,y)=>y.p-x.p),mk=(k,l)=>l.map(x=>({kind:k,sym:x.s,name:x.n+' · '+x.c,price:x.px,chg:x.p,why:why(x,a,nf),news:'https://news.google.com/search?q='+encodeURIComponent(x.n+' share')+'&hl=en-IN&gl=IN&ceid=IN:en',asOf:'Google Finance, '+at}));
    box.docs['trend/live']={t:Date.now(),d:{items:[...mk('vol',a.filter(x=>x.va&&x.v/x.va>=1.5).sort((x,y)=>y.v/y.va-x.v/x.va).slice(0,6)),...mk('up',by.filter(x=>x.p>0).slice(0,6)),...mk('down',by.reverse().filter(x=>x.p<0).slice(0,6))]}}}}
  if(j.ipo){const t=j.ipo.replace(/\s+/g,' '),low=t.toLowerCase();let g=0;for(const i of I){if(!i.hi)continue;const nm=i.name.toLowerCase().replace(/\s+(ltd|limited|ipo)\.?$/,'');for(let a=low.indexOf(nm);a>=0;a=low.indexOf(nm,a+1)){const z=t.slice(a+nm.length,a+nm.length+420);if(!new RegExp('₹\\s*'+String(i.hi).replace('.','\\.')+'(?![\\d,])').test(z))continue;const m=z.match(/([+−-]?)\s*₹\s*([\d,.]+)\s*\(\s*[+−-]?[\d.]+\s*%/),s=z.match(/([\d,]+(?:\.\d+)?)\s*x(?![a-z])/i);if(!m)break;g++;live('ipos/'+i.id,{gmp:(/[−-]/.test(m[1])?-1:1)*+m[2].replace(/,/g,''),gmpAt:'IPO Index, '+at+'.',gmpUrl:'https://ipoindex.in/',...(s?{sub:+s[1].replace(/,/g,''),asOf:'total from IPO Index, '+at}:{})});break}}n+=g;if(k==='ipo'&&!g)throw Error('ipo')}
@@ -319,7 +323,7 @@ ipo:async()=>{const a=await ask(`Today is ${today()} (India). Search the web for
 async function refresh(k,quiet){if(busy||!ready)return;busy=true;document.querySelectorAll('[data-rf],#all').forEach(b=>b.disabled=true);
  if(OFF){stat(k,'Getting the latest…');const m=[];let bad=false;
   try{const p=await pull();emitAll();m.push(p==='ok'?'Claude’s analysis: '+hm(box.at):p==='nokey'?'Claude data key is not set':'The Claude data key is wrong');bad=p!=='ok'}catch(e){m.push(navigator.onLine===false?'No internet':'Claude’s file could not be read');bad=true}
-  if(k!=='ev'){if(!box.feed){m.push('live prices are not connected yet (open ⚙️)');bad=true}else try{const n=await pullLive(k);emitAll();m.push(n?(k==='ipo'?'GMP ':'live prices ')+hm(Date.now()):'no live prices came back')}catch(e){m.push(e.message==='ipo'?'live GMP not found, older GMP kept':'live prices failed, older prices kept');bad=true}}
+  if(k!=='ev'){if(!box.feed){m.push('live prices are not connected yet (open ⚙️)');bad=true}else try{const n=await pullLive(k);emitAll();m.push(n?(k==='ipo'?'GMP ':'live prices ')+hm(Date.now()):'the link works, but Google sent no prices. Try again in a minute');if(!n)bad=true}catch(e){m.push(e.message==='ipo'?'live GMP not found, older GMP kept':'live prices failed: '+e.message+'. Older prices kept');bad=true}}
   strip();stocks();stat(k,m.join(' · '),bad?'o':'mut');if(!quiet)toast(bad?'Finished, but check the note under the button.':'Updated')}
  else if(!sample)stat(k,'Refresh works only when you are signed in to Claude.','o');
  else for(const x of k==='all'?['st','tr','ev','ipo']:[k==='td'?'st':k]){stat(x,'Searching the web. This can take a minute or two…');if(x==='st')stat('td','Searching the web…');try{const t=await web[x]()+' · '+stamp();stat(x,t);if(x==='st')stat('td',t)}catch(e){const t=e?.code==='rate_limited'?'Limit reached. Try again later.':'Search did not work. Try again in a while.';stat(x,t,'o');if(x==='st')stat('td',t,'o')}}
