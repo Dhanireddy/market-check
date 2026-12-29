@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Market Check</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#0b4f55">
+<meta name="claude:search" content="A stock helper app for one Indian investor, with five tabs: Today, Stocks, Ideas, Events and IPOs. Each tab has a refresh button. It shows portfolio value, stop-loss plans, trade ideas, trending stocks with a short reason, upcoming results and IPO grey market premium.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
+<style>
+body{color-scheme:light;margin:0;background:#fff;color:#14201f;font:17px/1.55 "Libre Franklin",Arial,sans-serif;overflow-x:clip;--teal:#0b4f55;--pink:#ffe3dc;--g:#0a7a3d;--r:#b3122b;--o:#a85400;--b:#0b4fa8;--line:#d9dedd}
+*{box-sizing:border-box;min-width:0}
+.in{max-width:900px;margin:auto;padding-inline:16px}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.25;margin:28px 0 6px}h3{font-size:19px;line-height:1.3}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border:1.5px solid var(--teal);background:#fff;color:var(--teal);border-radius:8px;padding:6px 14px;font-weight:600;cursor:pointer}
+button.main{background:var(--teal);color:#fff}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #e0732b;outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1.5px solid #8a9695;border-radius:8px;padding:8px 10px;background:#fff}
+.g{color:var(--g)}.r{color:var(--r)}.o{color:var(--o)}.b{color:var(--b)}.mut{color:#55625f;font-size:15px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;border:1.5px solid var(--b);color:var(--b);border-radius:8px;padding:6px 14px;font-weight:600;text-decoration:none;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:22px 0 0}
+header h1{font-size:20px;font-weight:600}
+#tot{font-size:clamp(38px,11vw,56px);font-weight:800;line-height:1.1;margin-top:6px}
+#pl{font-size:clamp(16px,4.6vw,20px);font-weight:600}#fresh{font-size:15px;padding:4px 0 16px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.hd button{background:#17686f;color:#fff;border-color:#8fc0c4;font-size:15px;padding:6px 11px;white-space:nowrap}.hd .row{flex-wrap:nowrap}
+.rf{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin-top:16px}.rf .mut{flex:1 1 170px}
+#mk{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:14px}#mk div{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px;line-height:1.35}#mk b{display:block;font-size:16px}
+nav{background:var(--teal);position:sticky;top:0;z-index:5}
+nav .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+nav button span{display:block;font-size:19px;line-height:1.2}nav button{border:0;border-radius:10px 10px 0 0;background:#17686f;color:#fff;padding:8px 0;font-size:clamp(13px,3.5vw,16px)}
+nav button[aria-selected=true]{background:#fff;color:var(--teal);font-weight:800}
+main{padding-bottom:60px}
+</style>
+<header><div class="in"><div class="hd"><h1>My stocks</h1><div class="row"><button id="all" aria-label="Refresh the whole app"><span aria-hidden="true">🔄</span> Refresh all</button><button id="gear" aria-label="Settings" hidden><span aria-hidden="true">⚙️</span></button></div></div><div id="tot">…</div><div id="pl">Loading your data</div><div id="fresh" role="status"></div></div></header>
+<nav><div class="in" role="tablist">
+<button role="tab" id="t-td" data-tab="td"><span aria-hidden="true">🏠</span>Today</button><button role="tab" id="t-st" data-tab="st"><span aria-hidden="true">💼</span>Stocks</button><button role="tab" id="t-tr" data-tab="tr"><span aria-hidden="true">💡</span>Ideas</button><button role="tab" id="t-ev" data-tab="ev"><span aria-hidden="true">📅</span>Events</button><button role="tab" id="t-ipo" data-tab="ipo"><span aria-hidden="true">🚀</span>IPOs</button>
+</div></nav>
+<main class="in">
+<p id="msg" role="status" class="o" hidden style="margin-top:14px"></p>
+
+<style>
+#gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+#gr a{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:7px 9px 5px}
+#gr div{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-weight:600;line-height:1.3}#gr svg{display:block;width:100%;height:46px;margin-top:3px}
+.br{margin:8px 0 0;padding-inline-start:20px}.br li{margin:7px 0}.br li::marker{font-size:1.2em}
+.sk{padding:11px 0;border-bottom:1px solid var(--line)}.sk .row{justify-content:space-between}
+</style>
+<style>.todo{background:var(--pink);border-radius:10px;padding:12px 14px;margin-top:16px}.todo button{display:block;width:100%;text-align:start;margin-top:8px}
+.plan{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}.plan .facts{margin:8px 0}
+.idea{border-top:3px solid var(--teal);padding:12px 0 16px;margin-top:14px}
+.ev{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--teal);color:#fff}#pick,#cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin-top:8px}</style>
+<section id="td">
+<div class="rf"><button class="main" data-rf="td"><span aria-hidden="true">🔄</span> Refresh today</button><span class="mut" id="s-td"></span></div><div id="mk" hidden></div><div id="todo"></div>
+<h2 style="margin-top:22px">📈 All my charts</h2><p class="mut">Last 12 months, one point a month. The dashed line is my buy price. Tap one for the full TradingView chart.</p><div id="gr"></div>
+<div id="bf"></div>
+</section>
+<style>
+.item{border-bottom:1px solid var(--line)}
+.item summary{list-style:none;cursor:pointer;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.item summary::-webkit-details-marker{display:none}
+.item summary b{font-size:18px}.num{text-align:end;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:10px;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,transparent calc(50% - 1px),#8a9695 0 calc(50% + 1px),transparent 0)}
+.bar i{display:block;height:100%}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px 16px;margin:4px 0 12px}
+.facts span{display:block;font-size:14px;color:#55625f}
+.item ul,.say{margin:0 0 12px;padding-inline-start:20px}.item .row{padding-bottom:16px}
+.rev{background:var(--pink);padding:14px;border-radius:10px;margin:12px 0}.rev label{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.rev input,.fund input{width:auto}.rev input{min-height:24px;width:22px;flex:none}
+</style>
+<section id="st" hidden>
+<div class="rf"><button class="main" data-rf="st"><span aria-hidden="true">🔄</span> Refresh prices</button><span class="mut" id="s-st"></span></div><div class="row" style="margin-top:10px"><button id="add"><span aria-hidden="true">➕</span> Add stock</button></div>
+<p class="mut" style="margin-top:10px">Tap a stock for details. Red to the left is loss, green to the right is profit.</p>
+<div id="risk"></div><div id="hl"></div><div id="cbox" hidden><h2>💰 Sold</h2><div id="cll"></div></div>
+<div id="fbox" hidden><h2>🏦 SIP funds</h2><p class="mut">Not included in the total above. Tap a value to update it.</p><div id="fl"></div></div>
+</section>
+
+<style>
+.ipo{border-top:3px solid var(--teal);padding:14px 0 18px;margin-top:14px}
+.ipo .money{font-size:26px;font-weight:800;color:var(--b)}
+.ipo button[aria-pressed=true]{background:var(--teal);color:#fff}
+.wait{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+</style>
+<section id="ipo" hidden>
+<div class="rf"><button class="main" data-rf="ipo"><span aria-hidden="true">🔄</span> Refresh IPOs</button><span class="mut" id="s-ipo"></span></div><div class="row" style="margin-top:10px"><a class="btn" href="https://www.investorgain.com/report/ipo-gmp-live/331/" target="_blank" rel="noopener">Open InvestorGain</a></div>
+<div id="il"></div>
+<p class="mut" style="margin-top:20px"><b>About GMP:</b> grey market premium is what people pay unofficially before listing. Nobody checks it and it can be manipulated. In November 2026 SEBI advised registered firms to stop publishing it, and InvestorGain no longer shows it, so GMP here comes from other trackers. Confirm dates and price in your broker app before applying.</p>
+</section>
+
+<style>
+.gmp{background:var(--pink);border-radius:10px;padding:10px 14px;margin:10px 0}.gmp b{font-size:21px}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#cf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
+</style>
+<section id="tr" hidden>
+<div class="rf"><button class="main" data-rf="tr"><span aria-hidden="true">🔄</span> Refresh ideas</button><span class="mut" id="s-tr"></span></div><h2 style="margin-top:20px">💡 Trade ideas</h2><p class="mut">I suggest, you decide. Most ideas should be rejected.</p><div id="idl"></div>
+<h2>➕ Add a stock to analyse</h2><p class="mut">Heard a name on YouTube or from a friend? Add it. The next morning brief analyses it and gives entry, stop-loss and target.</p>
+<form id="pick"><label>NSE symbol<input id="k-sym" required maxlength="20" autocomplete="off" autocapitalize="characters"></label><label>Where from? (channel name)<input id="k-src" maxlength="60" placeholder="YouTube channel"></label><button class="main">Add</button></form>
+<div id="scr"></div>
+<details class="item"><summary><b>⚙️ Risk settings</b></summary><form id="cfg" style="padding-bottom:16px"><label>Risk per trade, % of portfolio<input id="c-risk" type="number" min="0.1" max="3" step="0.1" required></label><label>Cash ready to invest ₹<input id="c-cash" type="number" min="0" step="any" placeholder="Not set"></label><button class="main">Save</button></form></details>
+<details class="item"><summary><b>📜 My rules in short</b></summary><ul class="say">
+<li>Strong sector, then good company, then uptrend, then entry. In that order.</li><li>Use a limit order. Do not buy when it is already up 2 to 3% that day.</li><li>10% limit for a new buy. 25% hard limit for a winner that grew.</li><li>Risk about 1% of the portfolio on one trade.</li><li>Stop-loss below the last swing low. Never move it down.</li><li>Reward at least 2 times the risk. Selling a part is fine.</li><li>Review after 6 weeks if nothing happened.</li><li>Keep 15% in cash.</li><li>No intraday. No buying from tips. No guessing before results.</li></ul></details>
+<h2>🔍 Open any chart</h2><label for="cs" class="mut">NSE symbol, for example TCS</label>
+<div id="cf"><input id="cs" list="names" autocomplete="off" autocapitalize="characters"><a class="btn" id="cl" href="https://www.tradingview.com/chart/?symbol=NSE:NIFTY" target="_blank" rel="noopener">Open chart</a></div>
+<div class="row" style="margin-top:10px"><a class="btn" href="https://www.tradingview.com/chart/?symbol=NSE:NIFTY" target="_blank" rel="noopener">Nifty 50</a><a class="btn" href="https://www.tradingview.com/chart/?symbol=NSE:BANKNIFTY" target="_blank" rel="noopener">Bank Nifty</a></div>
+<h2>🔥 Trending stocks</h2>
+<p class="o">Trending means people are trading it, not that it is a good buy. After a sharp jump, late buyers often lose.</p>
+<div id="tl"></div>
+<h2>🔗 Live lists</h2><div class="row"><a class="btn" href="https://www.tradingview.com/markets/stocks-india/market-movers-gainers/" target="_blank" rel="noopener">Top gainers</a><a class="btn" href="https://www.tradingview.com/markets/stocks-india/market-movers-losers/" target="_blank" rel="noopener">Top losers</a><a class="btn" href="https://www.tradingview.com/markets/stocks-india/market-movers-active/" target="_blank" rel="noopener">Most active</a><a class="btn" href="https://www.nseindia.com/market-data/volume-gainers-spurts" target="_blank" rel="noopener">NSE volume gainers</a></div>
+</section>
+
+<section id="ev" hidden>
+<div class="rf"><button class="main" data-rf="ev"><span aria-hidden="true">🔄</span> Refresh events</button><span class="mut" id="s-ev"></span></div><h2 style="margin-top:20px">📅 Coming up</h2><p class="mut" id="eva"></p>
+<div class="row chips" style="margin-top:8px"><button data-ef="all">All</button><button data-ef="mine">💼 My stocks</button><button data-ef="res">📊 Results</button><button data-ef="eco">🏛️ Economy</button></div>
+<p class="o" style="margin-top:12px">Do not buy before results to guess the outcome. Wait for the result and how the price reacts, then decide.</p>
+<div id="evl"></div></section>
+<style>
+dialog{border:0;border-radius:14px;padding:20px;width:min(440px,calc(100vw - 24px));color:#14201f;background:#fff}dialog::backdrop{background:#0b2426a8}dialog label{display:block;margin-top:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:460px;margin:auto;background:#14201f;color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:9}
+</style>
+<datalist id="names"></datalist>
+<p class="mut" id="ver2" style="margin-top:32px">A thinking aid, not SEBI-registered advice.</p>
+</main>
+
+<dialog id="dlg"><form id="frm"><h3 id="ftitle"></h3>
+<label>NSE symbol<input id="f-sym" required maxlength="20" autocapitalize="characters"></label>
+<label>Company name<input id="f-name" maxlength="80"></label>
+<label>Number of shares<input id="f-qty" type="number" inputmode="decimal" min="0" step="any" required></label>
+<label>Average buy price ₹<input id="f-avg" type="number" inputmode="decimal" min="0" step="any" required></label>
+<label>Current price ₹<input id="f-price" type="number" inputmode="decimal" min="0" step="any" required></label>
+<label>Stop-loss ₹<input id="f-stop" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Target ₹ (leave empty to let it run)<input id="f-target" type="number" inputmode="decimal" min="0" step="any"></label>
+<div class="row" style="margin-top:16px"><button class="main" type="submit">Save</button><button type="button" id="fx">Cancel</button><button type="button" id="fdel" style="color:var(--r);border-color:var(--r)">Delete</button></div></form></dialog>
+<dialog id="fd"><form id="ff"><h3 id="fdn"></h3><label>Amount invested ₹<input id="f-inv" type="number" min="0" step="any" required></label><label>Current value ₹<input id="f-val" type="number" min="0" step="any" required></label><div class="row" style="margin-top:16px"><button class="main">Save</button><button type="button" id="ffx">Cancel</button></div></form></dialog>
+<dialog id="sd"><form id="sf"><h3 id="sdn"></h3><label>Shares sold<input id="s-qty" type="number" inputmode="decimal" min="0" step="any" required></label><label>Sell price ₹<input id="s-px" type="number" inputmode="decimal" min="0" step="any" required></label><label>Why I sold<input id="s-why" maxlength="120"></label><div class="row" style="margin-top:16px"><button class="main">Save sale</button><button type="button" id="sx">Cancel</button></div></form></dialog>
+<dialog id="set"><form id="setf"><h3>⚙️ Settings</h3>
+<label>Live price link (from Google Apps Script)<input id="z-feed" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<label>Claude data key<input id="z-key" type="password" autocomplete="off"></label>
+<p class="mut" style="margin-top:10px">Both stay on this phone only.</p>
+<div class="row" style="margin-top:14px"><button class="main">Save</button><button type="button" id="z-x">Close</button><button type="button" id="z-c">📋 Copy my changes for Claude</button></div></form></dialog>
+<div id="toast" hidden><span id="tt"></span><button id="undo" hidden>Undo</button></div>
+
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rs=(n,d=0)=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:0}),sg=n=>(n<0?'−':'+'),pc=n=>sg(n)+Math.abs(n).toFixed(1)+'%',cl=n=>n<0?'r':'g';
+const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date;return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const wk6=()=>{const d=new Date;d.setDate(d.getDate()+42);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const stamp=()=>{const d=new Date;return fd(today())+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const tv=x=>'https://www.tradingview.com/chart/?symbol=NSE:'+encodeURIComponent(String(x).toUpperCase().replace(/[&-]/g,'_')),chart=x=>`<a class="btn" href="${esc(tv(x))}" target="_blank" rel="noopener">Chart</a>`;
+const M='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?+s.slice(8)+' '+M[+s.slice(5,7)-1]:'date not known';
+let S={tab:'td'},H=[],F=[],I=[],L=[],K={},T=null,V=null,B=null,X=[],E=null,C=[],G={risk:1},ef="all",bi=null,sid=null,sure="",db=null,sample=null,ready=false,undo=null,edit=null,fed=null,open=new Set;
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+let tm;const toast=(t,u)=>{$('tt').textContent=t;undo=u||null;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,u?7000:2500)};
+const put=async(p,d)=>{if(!db||!ready){toast('Your data is still loading. Try again in a moment.');return false}try{d?await db.doc(p).set(d):await db.doc(p).delete();return true}catch(e){toast('Could not save. Try again.');return false}};
+const calc=()=>{const a=H.map(h=>{const v=h.qty*h.price,i=h.inv||h.qty*h.avg;return{...h,v,i,g:v-i,p:i?(v-i)/i*100:0}}),t=a.reduce((s,h)=>s+h.v,0);a.forEach(h=>h.w=t?h.v/t*100:0);return{a:a.sort((x,y)=>y.v-x.v),t,i:a.reduce((s,h)=>s+h.i,0)}};
+const flags=h=>{const f=[];
+ if(h.w>25)f.push(['r','Over 25% of your portfolio. Too much depends on one stock.']);else if(h.w>23)f.push(['o','Close to the 25% limit ('+h.w.toFixed(1)+'%).']);
+ if(h.w>10&&h.w<=25)f.push(['b','Above 10%, so my rule is: do not buy more.']);
+ if(h.p<=-20)f.push(['r','Down more than 20%. Is your reason for buying still true? Buying more only to lower your average can be a trap.']);
+ if(h.pg!=null)f.push(h.pg>=15?['g','Latest quarter profit '+pc(h.pg)+' vs a year ago.']:h.pg<5?['o','Latest quarter profit barely grew ('+pc(h.pg)+' vs a year ago).']:['b','Latest quarter profit '+pc(h.pg)+' vs a year ago.']);
+ if(h.pe>70)f.push(['o','P/E '+h.pe+': very expensive. One bad quarter could hurt the price badly.']);
+ if(h.hi&&h.price>=h.hi*.97)f.push(['b','Near its highest price of the year.']);
+ return f};
+const hit=h=>h.plan?.stop&&h.price<=h.plan.stop,win=h=>h.plan?.target&&h.price>=h.plan.target;
+const pst=h=>{const p=h.plan;if(!p?.stop)return'<b class="r">No stop-loss set</b>';return(hit(h)?'<b class="r">Stop-loss hit. </b>':win(h)?'<b class="g">Target reached. </b>':'')+'Stop '+rs(p.stop)+' · '+(p.target?'Target '+rs(p.target):'No fixed target')+(p.st==='ok'?'':' <b class="o">(not approved)</b>')};
+const near=(p,d)=>Math.abs(p/d-1)<.015,trules=h=>[['Within 20% of yearly high',h.hi?h.price>=h.hi*.8:null],['30% above yearly low',h.lo?h.price>=h.lo*1.3:null],['Above 200-day average',h.d200?(near(h.price,h.d200)?'~':h.price>h.d200):null]];
+const tbox=h=>{const r=trules(h),n=r.filter(x=>x[1]===true).length;return`<p style="margin:0 0 10px"><b>My trend rules: <span class="${n===3?'g':n===2?'o':'r'}">${n} of 3</span></b><br><span class="mut">${r.map(x=>x[0]+': '+(x[1]===null?'not checked':x[1]==='~'?'about equal':x[1]?'yes':'<b class="r">no</b>')).join(' · ')}</span></p>`};
+const due=h=>h.plan?.by&&h.plan.by<=today();
+const planBox=h=>{const p=h.plan;if(!p?.stop)return'<p class="r" style="margin-bottom:10px">Every stock needs an exit level. Press Edit to set a stop-loss.</p>';const d=(h.price-p.stop),u=p.target?p.target-h.price:null;return`<div class="plan"><b>${esc(p.act||'My plan')}</b><div class="facts"><div><span>Stop-loss</span><b class="r">${rs(p.stop,2)}</b> (${pc(-d/h.price*100)})</div><div><span>Target</span><b class="g">${p.target?rs(p.target,2)+'</b> ('+pc(u/h.price*100)+')':'Let it run</b>'}</div><div><span>Loss from today if stopped</span><b>${rs(Math.max(0,d*h.qty))}</b></div></div>${p.why?`<p>${esc(p.why)}</p>`:''}${p.by?`<p class="${due(h)?'r':'mut'}">${due(h)?'<b>Time limit reached.</b> Is the reason to hold still true?':'Review by '+fd(p.by)}</p>${due(h)?`<div class="row" style="padding:4px 0 8px"><button data-more="${esc(h.id)}">Reviewed: 6 more weeks</button></div>`:''}`:''}${p.at?`<p class="mut">${esc(p.at)}</p>`:''}${p.st==='ok'?'<p class="mut">Approved. Keep the same levels as a GTT sell order in Upstox. This app does not place orders.</p>':`<div class="row" style="padding:8px 0 0"><button class="main" data-pok="${esc(h.id)}">Approve plan</button></div>`}</div>`};
+function stocks(){
+ if(!ready)return;const c=calc(),g=c.t-c.i,mx=Math.max(10,...c.a.map(h=>Math.abs(h.p)));
+ $('tot').textContent=rs(c.t);{const w=c.a.filter(h=>h.chg!=null&&h.chg>-100),x=w.reduce((s,h)=>s+h.v-h.v/(1+h.chg/100),0);if(w.length===c.a.length&&w.length)$('fresh').textContent='Today '+sg(x)+rs(Math.abs(x))+freshAt();else $('fresh').textContent=freshAt().replace(/^ · /,'')}$('pl').textContent=c.i?(g<0?'Loss ':'Profit ')+rs(Math.abs(g))+' ('+pc(g/c.i*100)+') on '+rs(c.i)+' invested':'No stocks added yet';
+ $('hl').innerHTML=c.a.map(h=>`<details class="item" data-k="${esc(h.id)}" ${open.has(h.id)?'open':''}><summary><b>${esc(h.id)}</b><b class="num ${cl(h.p)}">${pc(h.p)}</b><span class="mut">${esc(h.name)}</span><span class="num">${h.chg!=null?`<span class="${cl(h.chg)}">Today ${pc(h.chg)}</span> · `:''}${rs(h.v)}</span><span class="mut" style="grid-column:1/-1">${pst(h)}</span><span class="bar"><i style="${h.p<0?`background:var(--r);margin-left:auto;width:${-h.p/mx*100}%`:''}"></i><i style="${h.p>=0?`background:var(--g);width:${h.p/mx*100}%`:''}"></i></span></summary>
+<div class="facts"><div><span>Price now (${esc(h.asOf||'date not known')})</span><b class="b">${rs(h.price,2)}</b></div><div><span>My average price</span><b>${rs(h.avg,2)}</b></div><div><span>Shares</span><b>${esc(h.qty)}</b></div><div><span>Profit / loss</span><b class="${cl(h.g)}">${sg(h.g)}${rs(Math.abs(h.g))}</b></div><div><span>Share of portfolio</span><b>${h.w.toFixed(1)}%</b></div>${h.hi?`<div><span>Year low / high</span><b>${rs(h.lo)} / ${rs(h.hi)}</b></div>`:''}</div>
+${planBox(h)}${tbox(h)}<ul>${flags(h).map(f=>`<li class="${f[0]}">${esc(f[1])}</li>`).join('')}</ul>
+<div class="row">${chart(h.id)}<button data-sell="${esc(h.id)}">I sold it</button><button data-ed="${esc(h.id)}">Edit</button>${/^https:\/\//.test(h.url||'')?`<a href="${esc(h.url)}" target="_blank" rel="noopener">Source</a>`:''}</div></details>`).join('')||'<p style="padding:24px 0">Tap "+ Add stock" above to add your first stock.</p>';
+ const rk=c.a.reduce((s,h)=>s+(h.plan?.stop?Math.max(0,(h.price-h.plan.stop)*h.qty):0),0);
+ $('risk').innerHTML=rk?`<p style="margin-top:10px">If every stop-loss is hit, you lose about <b class="r">${rs(rk)}</b> from today's value (${(rk/c.t*100).toFixed(1)}%). A bad opening gap can make it more.</p>`:'';
+ {const k=G.cash,goal=c.t*15/85;$('risk').innerHTML+=k==null?`<p class="mut" style="margin-top:6px">Cash goal: ${rs(goal)} (15%). Enter your cash in Ideas, Risk settings.</p>`:`<p style="margin-top:6px">Cash ${rs(k)}, goal ${rs(goal)} (15%). ${k>=goal?'<b class="g">Goal met.</b>':'<b class="o">Keep money from the next sale as cash.</b>'}</p>`}
+ $('cbox').hidden=!C.length;$('cll').innerHTML=[...C].sort((a,b)=>(b.day||'').localeCompare(a.day||'')).map(x=>`<div class="wait"><b>${esc(x.sym)}</b><b class="num ${cl(x.pl)}">${sg(x.pl)}${rs(Math.abs(x.pl))}</b><span class="mut">${esc(x.qty)} shares, ${rs(x.avg,2)} to ${rs(x.sell,2)}, ${fd(x.day)}${x.why?'. '+esc(x.why):''}</span><span class="num mut">${pc((x.sell-x.avg)/x.avg*100)}</span><span class="mut">${x.now?`Now ${rs(x.now,2)} (${pc((x.now-x.sell)/x.sell*100)} since I sold)`:''}</span>${H.some(h=>h.id===x.sym)?'<span></span>':`<button data-again="${esc(x.sym)}">Check again</button>`}</div>`).join('')+(C.length>1?`<p style="margin-top:8px">Total booked: <b class="${cl(C.reduce((s,x)=>s+x.pl,0))}">${sg(C.reduce((s,x)=>s+x.pl,0))}${rs(Math.abs(C.reduce((s,x)=>s+x.pl,0)))}</b></p>`:'');
+ $('fbox').hidden=!F.length;$('fl').innerHTML=F.map(f=>{const p=f.inv?(f.val-f.inv)/f.inv*100:0;return`<div class="wait"><b>${esc(f.name)}</b><b class="num ${cl(p)}">${pc(p)}</b><span class="mut">${esc(f.asOf)} value</span><button data-fund="${esc(f.id)}">${rs(f.val)}</button></div>`}).join('');
+ $('names').innerHTML=[...H.map(h=>h.id),...I.map(i=>i.name)].map(n=>`<option value="${esc(n)}">`).join('')}
+const iflag=i=>{const f=[];if(i.type==='SME')f.push(['r','SME IPO: a small company'+(i.min?', and you need at least '+rs(i.min):'')+'. Very high risk.']);
+ if(i.qib!=null&&i.qib<1)f.push(['o','Big institutions (QIB) have not filled their part yet ('+i.qib+'×). Check again on the last day.']);else if(i.qib>=5)f.push(['g','Strong interest from big institutions (QIB '+i.qib+'×).']);
+ if(i.ret!=null)f.push(i.ret<1?['o','Retail part only '+i.ret+'× filled: easier to get shares, but demand is weak.']:['b','Retail part '+i.ret+'× filled.']);return f};
+const gm=i=>i.gmp==null?'GMP not found':'GMP '+sg(i.gmp)+rs(Math.abs(i.gmp),1)+' ('+pc(i.hi?i.gmp/i.hi*100:0)+')',gc=i=>i.gmp==null||!i.gmp?'mut':cl(i.gmp);
+function ipos(){if(!ready)return;const t=today(),o=I.filter(i=>i.open&&i.open<=t&&t<=i.close),u=I.filter(i=>i.open>t),n=I.filter(i=>!i.open),w=I.filter(i=>i.open&&i.close<t&&(!i.list||i.list>=t));
+ const card=i=>`<article class="ipo"><div class="row" style="justify-content:space-between"><h3>${esc(i.name)}</h3><b class="${i.type==='SME'?'r':'b'}">${esc(i.type)}</b></div><p class="mut">${esc(i.sector||'')}</p>
+<div class="gmp"><b class="${gc(i)}">${gm(i)}</b>${i.gmp!=null&&i.hi?`<br>Suggests a listing price near ${rs(i.hi+i.gmp,1)}${i.lot?`, or ${sg(i.gmp)}${rs(Math.abs(i.gmp*i.lot))} on the minimum application`:''}`:''}<br><span class="mut">Unofficial, not guaranteed. ${esc(i.gmpAt||'')}${i.gmpNote?' '+esc(i.gmpNote):''}</span>${lnk(i.gmpUrl)}</div>
+<p><span class="money">${i.min?rs(i.min):'—'}</span> minimum${i.lot?` (${esc(i.lot)} shares)`:''}</p>
+<div class="facts" style="margin-top:8px"><div><span>Price</span><b>${i.lo===i.hi?rs(i.hi):rs(i.lo)+'–'+esc(i.hi)}</b></div><div><span>${i.open>t?'Opens':'Last date'}</span><b class="${i.close===t?'r':''}">${fd(i.open>t?i.open:i.close)}${i.close===t?' (today)':''}</b></div><div><span>Listing</span><b>${fd(i.list)}</b></div>${i.sub!=null?`<div><span>Total subscribed</span><b>${esc(i.sub)}×</b></div>`:''}</div>
+<ul class="say">${iflag(i).map(f=>`<li class="${f[0]}">${esc(f[1])}</li>`).join('')}</ul><p class="mut" style="margin-bottom:10px">Subscription: ${esc(i.asOf||'date not known')}${lnk(i.url)}</p>
+<div class="row"><button data-mk="${esc(i.id)}" data-v="a" aria-pressed="${K[i.id]==='a'}">Applied</button><button data-mk="${esc(i.id)}" data-v="s" aria-pressed="${K[i.id]==='s'}">Skip</button></div></article>`;
+ $('il').innerHTML=`<h2>🟢 Open now (${o.length})</h2>${o.map(card).join('')||'<p>No open IPOs in the saved list. Refresh to check again.</p>'}<h2>🔜 Upcoming (${u.length})</h2>${u.map(card).join('')||'<p>No IPO with fixed dates in the saved list.</p>'}${n.length?`<h2>📢 Announced, dates not fixed</h2>${n.map(i=>`<div class="wait"><b>${esc(i.name)}</b><span class="num">${esc(i.type)}</span><span class="mut">${esc(i.asOf||'')}${lnk(i.url)}</span></div>`).join('')}`:''}${w.length?`<h2>⏳ Closed, waiting to list</h2>${w.map(i=>`<div class="wait"><b>${esc(i.name)}</b><b class="num">${fd(i.list)}${i.list===t?' (today)':''}</b><span class="mut">IPO price ${rs(i.hi)}, ${esc(i.type)}${i.sub!=null?', '+esc(i.sub)+'× subscribed':''}</span><span class="num ${gc(i)}">${gm(i)}</span></div>`).join('')}`:''}`}
+function day(){if(!ready)return;const c=calc(),mo=today().slice(0,7),td=[...c.a.filter(hit).map(h=>['st',h.id,`${h.id} hit its stop-loss. Decide now.`]),...c.a.filter(win).map(h=>['st',h.id,`${h.id} reached its target. Book or raise the stop.`]),...c.a.filter(due).map(h=>['st',h.id,`${h.id} reached its 6-week time limit. Review it.`]),...c.a.filter(h=>!h.plan?.stop).map(h=>['st',h.id,`${h.id} has no stop-loss.`]),...X.filter(i=>i.st==='new').map(i=>['tr','',`New idea: ${i.sym}. Approve or reject.`])],un=c.a.filter(h=>h.plan?.stop&&h.plan.st!=='ok');
+ if(un.length)td.push(['st',un[0].id,`${un.length} stock plan${un.length>1?'s':''} to approve: ${un.map(h=>h.id).join(', ')}`]);
+ $('todo').innerHTML=td.length?`<div class="todo"><h3>⚠️ Needs your decision</h3>${td.map(x=>`<button data-go="${x[0]}" data-n="${esc(x[1])}">${esc(x[2])}</button>`).join('')}</div>`:'';
+ $('gr').innerHTML=c.a.map(h=>{const p=[...(h.hist||[]).filter(x=>x&&x.m<mo&&x.p>0).slice(-12).map(x=>+x.p),h.price],lo=Math.min(...p,h.avg),hi=Math.max(...p,h.avg),y=v=>(42-(v-lo)/((hi-lo)||1)*38).toFixed(1),up=h.price>=h.avg;
+ return`<a href="${esc(tv(h.id))}" target="_blank" rel="noopener"><div><span>${esc(h.id)}</span><span class="${cl(h.p)}">${pc(h.p)}</span></div>${p.length>1?`<svg viewBox="0 0 120 46" preserveAspectRatio="none" role="img" aria-label="${esc(h.id)} price over the last year, now ${rs(h.price)}"><path d="M0 ${y(h.avg)}H120" stroke="#8a9695" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><polyline points="${p.map((v,i)=>(i/(p.length-1)*120).toFixed(1)+','+y(v)).join(' ')}" fill="none" stroke="${up?'var(--g)':'var(--r)'}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`:'<p class="mut">Chart comes with the next daily brief</p>'}</a>`}).join('')||'<p>Add stocks in the Stocks tab to see their charts.</p>';
+ const k=x=>/^[grob]$/.test(x)?x:'',ul=a=>`<ul class="br">${(a||[]).map(x=>`<li class="${k(x.c)}">${esc(x.t)}${lnk(x.url)}</li>`).join('')}</ul>`;
+ $('bf').innerHTML=B?`<h2>📰 ${esc(B.headline)}</h2><p class="mut">Brief of ${esc(B.at)}${B.date!==today()?'. <span class="o">Not today\'s brief yet.</span>':''}</p>${ul(B.points)}<h2>🌍 World and market</h2>${ul(B.global)}<h2>💼 My stocks, one line each</h2>${(B.stocks||[]).map(x=>`<div class="sk"><div class="row"><b>${esc(x.sym)}</b><b class="${x.score==null?'mut':x.score>=20?'g':x.score>-20?'o':'r'}">${x.score==null?'Not scored yet':'Signal '+(x.score>0?'+':'')+esc(x.score)}</b></div>${esc(x.t)}</div>`).join('')}<p class="mut" style="margin-top:8px">Signal runs from −100 to +100. ${esc(B.scoreNote||'')}</p><h2>👀 Watch next</h2>${ul(B.watch)}`:'<h2>Daily brief</h2><p>The first brief has not arrived yet.</p>'}
+const qty=i=>{const c=calc(),t=c.t,r=i.entry-i.stop,own=c.a.find(h=>h.id===i.sym)?.v||0;if(!(r>0)||!t)return 0;return Math.max(0,Math.floor(Math.min(t*G.risk/100/r,Math.max(0,t*.10-own)/i.entry,G.cash!=null&&G.cash!==''?G.cash/i.entry:Infinity)))};
+const perf=i=>i.p0&&i.now?(i.now-i.p0)/i.p0*100:null;
+const tstat=i=>{if(!i.entry||!i.stop||!i.now||i.st==='check')return'';const n=i.now,[c,t]=n<=i.stop?['r','❌ Below the stop-loss now. Do not buy.']:i.target&&n>=i.target?['o','🏁 Target already reached. Too late to buy.']:n>i.entry*1.03?['o','🏃 Moved over 3% above the entry. Do not chase it.']:n<=i.entry?['g','✅ At or below the entry price now.']:n<=i.entry*1.01?['g','✅ Within 1% of the entry. A limit order can work.']:['b','⏳ A little above the entry. Place the limit order and leave it.'];return`<p class="${c}" style="margin-top:6px"><b>${t}</b> Price ${rs(n,2)}${i.nowAt?' ('+esc(i.nowAt)+')':''}</p>`};
+function ideas(){if(!ready)return;const o={new:0,wait:1,paper:2,check:3},v=X.filter(i=>i.st in o).sort((a,b)=>o[a.st]-o[b.st]),lab={new:'New: decide',wait:'Wait for trigger',paper:'Paper trade',check:'Waiting for analysis'};
+ $('idl').innerHTML=v.map(i=>{const q=i.entry&&i.stop?qty(i):0,rr=i.target&&i.entry>i.stop?(i.target-i.entry)/(i.entry-i.stop):0,pf=perf(i);return`<article class="idea"><div class="row" style="justify-content:space-between"><h3>${esc(i.sym)}</h3><b class="${i.st==='new'?'r':i.st==='wait'?'o':'b'}">${lab[i.st]}</b></div><p class="mut">${esc(i.name||'')}${i.src?' · from '+esc(i.src):''}</p>
+${i.why?`<p style="margin-top:6px">${esc(i.why)}</p>`:''}${i.trig?`<p class="o"><b>Trigger:</b> ${esc(i.trig)}</p>`:''}${i.entry&&i.stop?`<div class="facts" style="margin-top:8px"><div><span>Entry</span><b class="b">${rs(i.entry,2)}</b></div><div><span>Stop-loss</span><b class="r">${rs(i.stop,2)}</b></div><div><span>Target</span><b class="g">${i.target?rs(i.target,2):'Trail'}</b></div><div><span>Reward for ₹1 risk</span><b class="${rr>=2?'g':'o'}">${rr?'₹'+rr.toFixed(1):'—'}</b></div><div><span>Quantity</span><b>${q||'Too small'}</b>${q?' ('+rs(q*i.entry)+')':''}</div><div><span>Loss if stopped</span><b>${rs(q*(i.entry-i.stop))}</b></div></div>`:''}
+${tstat(i)}${i.risk?`<p class="r"><b>Biggest risk:</b> ${esc(i.risk)}</p>`:''}${i.view?`<p><b>My view:</b> ${esc(i.view)}</p>`:''}${pf!=null?`<p>Since ${fd(i.day)}: <b class="${cl(pf)}">${pc(pf)}</b>${i.by?', review by '+fd(i.by):''}</p>`:''}<p class="mut">${esc(i.at||'')}${lnk(i.url)}</p>
+<div class="row" style="margin-top:8px">${i.entry&&i.stop?`${i.st==='paper'?'':`<button class="main" data-ip="${esc(i.id)}">Approve on paper</button>`}<button data-ib="${esc(i.id)}">I bought it</button>`:''}${chart(i.sym)}<button data-ir="${esc(i.id)}">${i.st==='paper'?'Close':'Reject'}</button></div></article>`}).join('')||'<p style="margin-top:10px">No ideas right now. That is fine: no trade is also a decision.</p>';
+ const by={};X.forEach(i=>{const p=perf(i);if(i.src&&p!=null)(by[i.src]??=[]).push(p)});const k=Object.keys(by);
+ $('scr').innerHTML=k.length?`<h2>🏆 Whose picks work?</h2><p class="mut">Average price change since each pick. Fewer than 10 picks proves nothing.</p>${k.map(x=>{const a=by[x],m=a.reduce((s,y)=>s+y,0)/a.length;return`<div class="wait"><b>${esc(x)}</b><b class="num ${cl(m)}">${pc(m)}</b><span class="mut">${a.length} pick${a.length>1?'s':''}, ${a.filter(y=>y>0).length} up</span></div>`}).join('')}`:''}
+function evs(){if(!ready)return;const t=today(),lim=new Date;lim.setDate(lim.getDate()+15);const L15=lim.getFullYear()+'-'+pad(lim.getMonth()+1)+'-'+pad(lim.getDate()),own=new Set([...H.map(h=>h.id),...X.filter(i=>/new|wait|paper/.test(i.st)).map(i=>i.sym)]);
+ const a=[...(E?.items||[]),...I.filter(i=>i.close>=t&&i.open<=t).map(i=>({d:i.close,t:i.name+' IPO closes',k:'ipo',why:i.type})),...I.filter(i=>i.list>=t).map(i=>({d:i.list,t:i.name+' lists',k:'ipo',why:'IPO price '+rs(i.hi)}))].filter(e=>e.d>=t).map(e=>({...e,m:(e.sym||[]).filter(x=>own.has(x))})).filter(e=>ef==='all'||ef==='mine'?ef==='all'||e.m.length:e.k===ef).sort((x,y)=>x.d.localeCompare(y.d));
+ const row=e=>`<div class="ev"><b class="${e.d===t?'r':'b'}">${fd(e.d)}</b><div><b>${{res:'📊',eco:'🏛️',co:'🏢',ipo:'🚀'}[e.k]||'📌'} ${esc(e.t)}</b>${e.exp?' <span class="o">(expected)</span>':''}${e.why?`<br>${esc(e.why)}`:''}${e.m.length?`<br><span class="b">Affects: ${esc(e.m.join(', '))}</span>`:''}</div></div>`,n=a.filter(e=>e.d<=L15),l=a.filter(e=>e.d>L15);
+ $('eva').textContent=E?'Dates checked '+E.at+'. Companies can change them.':'';document.querySelectorAll('[data-ef]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ef===ef));
+ $('evl').innerHTML=(n.map(row).join('')||'<p style="margin-top:12px">Nothing in the next 15 days for this filter.</p>')+(l.length?`<h2>🗓️ Later</h2>${l.map(row).join('')}`:'')+(E?.note?`<p class="mut" style="margin-top:12px">${esc(E.note)}</p>`:'')}
+function trend(){if(!ready)return;const g={vol:'🔊 Unusual volume',up:'🟢 Top gainers',down:'🔴 Top losers'};
+ const list=(it,h)=>it?.length?`<h3 style="margin-top:20px;font-size:21px">${h}</h3>`+Object.keys(g).map(k=>{const r=it.filter(x=>x.kind===k);return r.length?`<h3 style="margin-top:16px">${g[k]}</h3><p class="mut">${esc(r[0].asOf||'')}${lnk(r[0].url)}</p>${r.map(x=>`<div class="tr"><div><b>${esc(x.sym)}</b>${H.some(h=>h.id===x.sym)?' <span class="b">(you own this)</span>':''}<br><span class="mut">${esc(x.name)}</span><br><b>Why:</b> ${esc(x.why||'No clear news found. Be careful with this move.')}${x.news?` <a href="${esc(x.news)}" target="_blank" rel="noopener">See news</a>`:''}</div><div class="num">${x.chg!=null?`<b class="${cl(x.chg)}">${pc(x.chg)}</b><br>`:''}${x.price?rs(x.price,2):''}</div>${chart(x.sym)}</div>`).join('')}`:''}).join(''):'';
+ const live=V?.items,old=T?.items;$('tl').innerHTML=(list(live,'Live: about 120 large companies')+list(old,live?.length?'With news, from Claude':'Latest list'))||'<p style="margin-top:12px">No saved list yet. Refresh, or use the live lists below.</p>'}
+function tab(t){S.tab=t;for(const x of['td','st','tr','ev','ipo']){$(x).hidden=x!==t;$('t-'+x).setAttribute('aria-selected',x===t)}}
+function form(id,vals){edit=id;bi=null;sure='';const h=H.find(x=>x.id===id)||{};$('f-stop').value=vals?.stop??h.plan?.stop??'';$('f-target').value=vals?.target??h.plan?.target??'';$('ftitle').textContent=id?id+': edit':'New stock';$('f-sym').readOnly=!!id;$('fdel').hidden=!id;for(const k of['name','qty','avg','price'])$('f-'+k).value=vals?.[k]??h[k]??'';$('f-sym').value=vals?.sym??id??'';$('dlg').showModal()}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){tab(d.tab);scrollTo(0,0)}
+ else if(d.go){if(d.n){open.add(d.n);stocks()}tab(d.go);const el=d.n&&document.querySelector(`[data-k="${CSS.escape(d.n)}"]`);el?el.scrollIntoView({block:'center'}):scrollTo(0,0)}
+ else if(d.more){const{id,...o}=H.find(h=>h.id===d.more);if(await put('holdings/'+id,{...o,plan:{...o.plan,by:wk6()}}))toast('Next review '+fd(wk6()))}
+ else if(d.again){if(await put('ideas/p'+Date.now(),{sym:d.again,name:'',src:'Sold earlier',st:'check',at:'Added '+stamp(),added:today()}))toast('Added. The next brief will check if it is worth buying again.')}
+ else if(d.pok){const{id,...o}=H.find(h=>h.id===d.pok);if(await put('holdings/'+id,{...o,plan:{...o.plan,by:o.plan.by||wk6(),st:'ok',at:'Approved '+stamp()}}))toast('Approved. Now set the same levels in Upstox.')}
+ else if(d.sell){sid=d.sell;const h=H.find(x=>x.id===sid);$('sdn').textContent='Sold '+sid;$('s-qty').value=h.qty;$('s-qty').max=h.qty;$('s-px').value=h.price;$('s-why').value='';$('sd').showModal()}
+ else if(d.ef){ef=d.ef;evs()}
+ else if(d.ip||d.ir){const{id,...o}=X.find(i=>i.id===(d.ip||d.ir)),n=d.ip?{...o,st:'paper',by:wk6(),day:today(),p0:o.entry,now:o.entry,qty:qty(o)}:{...o,st:o.st==='paper'?'closed':'no',end:today()};if(await put('ideas/'+id,n))toast(d.ip?'Tracking on paper':'Moved out',()=>put('ideas/'+id,o))}
+ else if(d.ib){const i=X.find(x=>x.id===d.ib);form(null,{sym:i.sym,name:i.name,qty:qty(i)||'',avg:i.entry,price:i.entry,stop:i.stop,target:i.target||''});bi=i}
+ else if(d.ed)form(d.ed)
+ else if(d.fund){fed=F.find(f=>f.id===d.fund);$('fdn').textContent=fed.name;$('f-inv').value=fed.inv;$('f-val').value=fed.val;$('fd').showModal()}
+ else if(d.mk)put('marks/'+d.mk,K[d.mk]===d.v?null:{v:d.v})
+ else if(d.rf)refresh(d.rf)});
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?open.add(k):open.delete(k)},true);
+$('add').onclick=()=>form(null);$('fx').onclick=()=>$('dlg').close();$('ffx').onclick=()=>$('fd').close();$('undo').onclick=()=>{undo?.();$('toast').hidden=true};
+$('cs').oninput=e=>{const v=e.target.value.trim();$('cl').href=tv(v||'NIFTY')};$('cs').onkeydown=e=>{if(e.key==='Enter')$('cl').click()};
+$('frm').onsubmit=async e=>{e.preventDefault();const s=$('f-sym').value.trim().toUpperCase();if(!/^[A-Z0-9&-]+$/.test(s)){toast('Use only letters and numbers in the symbol.');return}const key=edit||s.replace('&','_');if(!edit&&H.some(h=>h.id===key)){toast('This stock is already in the list. Use Edit.');return}
+ const {id,...o}=H.find(h=>h.id===key)||{},q=+$('f-qty').value,a=+$('f-avg').value,p=+$('f-price').value,n={...o,name:$('f-name').value.trim()||s,qty:q,avg:a,price:p};if(o.qty!==q||o.avg!==a)n.inv=q*a;if(o.price!==p){n.asOf=stamp()+', entered by you';n.url=''}const st=+$('f-stop').value||null,tg=+$('f-target').value||null,op=o.plan||{};
+ if(op.st==='ok'&&op.stop&&(!st||st<op.stop)&&sure!==String(st)){sure=String(st);toast('Lowering a stop-loss makes the loss bigger. Press Save again only if you are sure.');return}
+ if(st&&st>=p){if(sure!=='x'+st){sure='x'+st;toast('This stop-loss is above the current price. Press Save again to keep it.');return}}
+ if(st!==(op.stop||null)||tg!==(op.target||null))n.plan=st?{...op,stop:st,target:tg,st:'ok',act:op.act||'My plan',by:op.by||wk6(),at:'Set by me '+stamp()}:null;
+ const b=bi;if(await put('holdings/'+key,n)){if(b){const{id:_,...r}=b;await put('ideas/'+b.id,{...r,st:'bought',day:today(),p0:a,now:p})}$('dlg').close();toast('Saved')}};
+$('sx').onclick=()=>$('sd').close();
+$('sf').onsubmit=async e=>{e.preventDefault();const{id,...o}=H.find(h=>h.id===sid)||{},q=+$('s-qty').value,p=+$('s-px').value;if(!id||!(q>0)||q>o.qty||!(p>0)){toast('Check the number of shares and the price.');return}const avg=(o.inv||o.qty*o.avg)/o.qty,c='closed/c'+Date.now();if(await put(c,{sym:id,name:o.name,qty:q,avg:+avg.toFixed(2),sell:p,pl:+((p-avg)*q).toFixed(2),day:today(),why:$('s-why').value.trim()})&&await put('holdings/'+id,q===o.qty?null:{...o,qty:o.qty-q,inv:+(avg*(o.qty-q)).toFixed(2)})){$('sd').close();toast('Sale saved',async()=>{await put('holdings/'+id,o);await put(c)})}};
+$('pick').onsubmit=async e=>{e.preventDefault();const y=$('k-sym').value.trim().toUpperCase();if(!/^[A-Z0-9&-]+$/.test(y)){toast('Use only letters and numbers in the symbol.');return}if(await put('ideas/p'+Date.now(),{sym:y,name:'',src:$('k-src').value.trim()||'Me',st:'check',at:'Added '+stamp(),added:today()})){e.target.reset();toast('Added. The next brief will analyse it.')}};
+$('cfg').onsubmit=async e=>{e.preventDefault();const c=$('c-cash').value;if(await put('conf/main',{risk:+$('c-risk').value,cash:c===''?null:+c}))toast('Saved')};
+$('fdel').onclick=async()=>{const{id,...o}=H.find(h=>h.id===edit);if(await put('holdings/'+id)){$('dlg').close();toast(id+' Deleted',()=>put('holdings/'+id,o))}};
+$('ff').onsubmit=async e=>{e.preventDefault();const{id,...o}=fed;if(await put('funds/'+id,{...o,inv:+$('f-inv').value,val:+$('f-val').value,asOf:fd(today())})){$('fd').close();toast('Saved')}};
+const lnk=u=>/^https:\/\//.test(u||'')?` <a href="${esc(u)}" target="_blank" rel="noopener">Source</a>`:'';
+const num=v=>v==null||v===''||!isFinite(v)?null:+v,D=/^\d{4}-\d\d-\d\d$/,OFF=!window.claude;
+const hm=t=>{const d=new Date(t);return fd(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const under=(o,...k)=>Object.fromEntries(k.map(x=>[x,o?.[x]]));
+/* Large, widely traded companies: symbol|short name|sector */
+const BIG=`RELIANCE|Reliance|Energy;ONGC|ONGC|Energy;IOC|Indian Oil|Energy;BPCL|BPCL|Energy;GAIL|GAIL|Energy;COALINDIA|Coal India|Energy;NTPC|NTPC|Power;POWERGRID|Power Grid|Power;TATAPOWER|Tata Power|Power;ADANIPOWER|Adani Power|Power;ADANIGREEN|Adani Green|Power;JSWENERGY|JSW Energy|Power;TORNTPOWER|Torrent Power|Power;HDFCBANK|HDFC Bank|Banks;ICICIBANK|ICICI Bank|Banks;SBIN|SBI|Banks;KOTAKBANK|Kotak Bank|Banks;AXISBANK|Axis Bank|Banks;INDUSINDBK|IndusInd Bank|Banks;BANKBARODA|Bank of Baroda|Banks;PNB|PNB|Banks;CANBK|Canara Bank|Banks;UNIONBANK|Union Bank|Banks;YESBANK|Yes Bank|Banks;IDFCFIRSTB|IDFC First Bank|Banks;FEDERALBNK|Federal Bank|Banks;BAJFINANCE|Bajaj Finance|Finance;BAJAJFINSV|Bajaj Finserv|Finance;SHRIRAMFIN|Shriram Finance|Finance;CHOLAFIN|Chola Finance|Finance;MUTHOOTFIN|Muthoot Finance|Finance;PFC|Power Finance|Finance;RECLTD|REC|Finance;IREDA|IREDA|Finance;IRFC|IRFC|Finance;JIOFIN|Jio Financial|Finance;SBILIFE|SBI Life|Insurance;HDFCLIFE|HDFC Life|Insurance;LICI|LIC|Insurance;ICICIGI|ICICI Lombard|Insurance;BSE|BSE|Capital markets;MCX|MCX|Capital markets;CDSL|CDSL|Capital markets;HDFCAMC|HDFC AMC|Capital markets;TCS|TCS|IT;INFY|Infosys|IT;HCLTECH|HCL Tech|IT;WIPRO|Wipro|IT;TECHM|Tech Mahindra|IT;LTIM|LTIMindtree|IT;PERSISTENT|Persistent|IT;COFORGE|Coforge|IT;OFSS|Oracle Financial|IT;SUNPHARMA|Sun Pharma|Pharma;DIVISLAB|Divi's Labs|Pharma;CIPLA|Cipla|Pharma;DRREDDY|Dr Reddy's|Pharma;LUPIN|Lupin|Pharma;AUROPHARMA|Aurobindo|Pharma;TORNTPHARM|Torrent Pharma|Pharma;ZYDUSLIFE|Zydus|Pharma;GLENMARK|Glenmark|Pharma;LAURUSLABS|Laurus Labs|Pharma;APOLLOHOSP|Apollo Hospitals|Hospitals;MAXHEALTH|Max Healthcare|Hospitals;FORTIS|Fortis|Hospitals;MARUTI|Maruti|Auto;M&M|Mahindra|Auto;BAJAJ-AUTO|Bajaj Auto|Auto;EICHERMOT|Eicher|Auto;TVSMOTOR|TVS Motor|Auto;HEROMOTOCO|Hero MotoCorp|Auto;ASHOKLEY|Ashok Leyland|Auto;BOSCHLTD|Bosch|Auto;MOTHERSON|Motherson|Auto;BEL|BEL|Defence;HAL|HAL|Defence;BDL|Bharat Dynamics|Defence;MAZDOCK|Mazagon Dock|Defence;COCHINSHIP|Cochin Shipyard|Defence;GRSE|GRSE|Defence;SOLARINDS|Solar Industries|Defence;DATAPATTNS|Data Patterns|Defence;LT|L&T|Capital goods;SIEMENS|Siemens|Capital goods;ABB|ABB India|Capital goods;BHEL|BHEL|Capital goods;CUMMINSIND|Cummins|Capital goods;SUZLON|Suzlon|Capital goods;POLYCAB|Polycab|Capital goods;CGPOWER|CG Power|Capital goods;RVNL|RVNL|Railways;IRCTC|IRCTC|Railways;TATASTEEL|Tata Steel|Metals;JSWSTEEL|JSW Steel|Metals;HINDALCO|Hindalco|Metals;VEDL|Vedanta|Metals;SAIL|SAIL|Metals;NMDC|NMDC|Metals;HINDUNILVR|HUL|FMCG;ITC|ITC|FMCG;NESTLEIND|Nestle|FMCG;BRITANNIA|Britannia|FMCG;TATACONSUM|Tata Consumer|FMCG;DABUR|Dabur|FMCG;VBL|Varun Beverages|FMCG;TITAN|Titan|Consumer;TRENT|Trent|Consumer;DMART|DMart|Consumer;ASIANPAINT|Asian Paints|Consumer;DIXON|Dixon|Consumer;ETERNAL|Eternal|Internet;NYKAA|Nykaa|Internet;PAYTM|Paytm|Internet;BHARTIARTL|Bharti Airtel|Telecom;IDEA|Vodafone Idea|Telecom;INDUSTOWER|Indus Towers|Telecom;ULTRACEMCO|UltraTech|Cement;GRASIM|Grasim|Cement;AMBUJACEM|Ambuja|Cement;DLF|DLF|Realty;LODHA|Lodha|Realty;GODREJPROP|Godrej Properties|Realty;ADANIENT|Adani Enterprises|Conglomerate;ADANIPORTS|Adani Ports|Transport;INDIGO|IndiGo|Transport;PIDILITIND|Pidilite|Chemicals;SRF|SRF|Chemicals`.split(';').map(x=>{const[s,n,c]=x.split('|');return{s,n,c}});
+const nse=id=>id==='M_M'?'M&M':id.replace(/_/g,'&'),uid=s=>s.replace(/&/g,'_');
+let lastPx='',busy=false;const freshAt=()=>lastPx?' · prices '+lastPx:'';
+const stat=(k,t,c)=>{for(const x of k==='all'?['td','st','tr','ev','ipo']:[k]){$('s-'+x).textContent=t;$('s-'+x).className=c||'mut'}};
+
+/* ---- phone storage, used only outside Claude ---- */
+const LS='market-check',subs={};let box={docs:{},feed:'',key:'',at:0};
+try{box={...box,...JSON.parse(localStorage.getItem(LS)||'{}')}}catch(e){}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(box));return true}catch(e){return false}};
+const emit=c=>subs[c]?.({docs:Object.entries(box.docs).filter(([p,r])=>r.d&&p.startsWith(c+'/')).map(([p,r])=>({id:p.slice(c.length+1),data:()=>({...r.d})}))});
+const emitAll=()=>Object.keys(subs).forEach(emit);
+const PX=['price','asOf','chg','hi','lo','url'];
+function mine(p,d){const l=box.docs[p]||{},r={...l,d,t:Date.now(),u:1,b:l.u?l.b:l.d||null};if(p.startsWith('holdings/')&&d&&d.price!==l.d?.price)r.live={...under(d,'price','asOf','url'),at:Date.now()};box.docs[p]=r;const ok=keep();emit(p.split('/')[0]);if(!ok)throw 0}
+const local={doc:p=>({set:async d=>mine(p,d),delete:async()=>mine(p,null)}),collection:c=>({onSnapshot:f=>{subs[c]=f;emit(c)}})};
+function live(p,f){const l=box.docs[p];if(!l?.d)return;l.live={...l.live,...f,at:Date.now()};l.d={...l.d,...f}}
+/* Claude's file is joined with what I changed on this phone. My own edits win, except where Claude's copy has a newer quantity. */
+function join(p,rd,rt){const c=p.split('/')[0],l=box.docs[p],L=l?.live&&l.live.at>rt?(({at,...x})=>x)(l.live):{};
+ if(!l?.u)return{d:{...rd,...L},t:rt,live:l?.live};
+ if(c==='holdings'){const moved=!l.b||rd.qty!==l.b.qty||rd.avg!==l.b.avg;if(!l.d&&!moved)return l;const a=l.d?.plan,b=rd.plan,plan=a?.st==='ok'&&!(b?.stop>a.stop&&b.stop!==l.b?.plan?.stop)?a:b;
+  return moved?{d:{...rd,...L,plan},t:rt,live:l.live,...(plan===a&&a?{u:1,b:rd}:{})}:{...l,d:{...rd,...under(l.d,'name','qty','avg','inv'),...L,plan}}}
+ if(c==='ideas')return l.d?{...l,d:{...l.d,now:rd.now??l.d.now,...L}}:l;
+ return l.t>rt||c==='conf'?l:{d:rd,t:rt}}
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pull(){if(!box.key)return'nokey';const r=await fetch('data.enc?'+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('file');const j=await r.json();let o;
+ try{const k=await crypto.subtle.importKey('raw',b64(box.key),'AES-GCM',false,['decrypt']);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},k,b64(j.ct))))}catch(e){return'badkey'}
+ const n={};for(const[p,x]of Object.entries(o.docs))n[p]=join(p,x.d,x.t);for(const[p,l]of Object.entries(box.docs))if(!n[p]&&(l.u||p==='trend/live'))n[p]=l;
+ for(const[p,l]of Object.entries(n))if(l.d?.st==='check'&&l.u&&Object.entries(n).some(([q,m])=>q!==p&&q.startsWith('ideas/')&&m.d?.sym===l.d.sym&&m.d.entry))delete n[p];
+ box.docs=n;box.at=o.at;keep();return'ok'}
+/* ---- live prices from my own Google Sheet ---- */
+async function feed(q){const c=new AbortController,t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(box.feed+'?'+new URLSearchParams(q),{signal:c.signal});const j=await r.json();if(j.error)throw Error(j.error);return j}finally{clearTimeout(t)}}
+const why=(m,all,nf)=>{const x=m.va?m.v/m.va:0,peers=all.filter(y=>y.c===m.c&&y.s!==m.s),same=peers.filter(y=>m.p>0?y.p>=.7:y.p<=-.7).length,o=[];
+ if(peers.length>1&&same>=peers.length*.6)o.push(`The whole ${m.c} sector is ${m.p>0?'up':'down'} (${same} of ${peers.length} others)`);
+ else if(nf!=null&&Math.abs(nf)>=.8&&nf*m.p>0)o.push(`The market is also ${nf>0?'up':'down'} (Nifty ${pc(nf)})`);
+ else o.push('Company-specific move: its sector is not moving the same way');
+ if(x>=1.5)o.push(`${x.toFixed(1)} times normal volume, so ${m.p>0?'strong buying':m.p<0?'heavy selling':'big trades'}`);else if(x)o.push('volume is not unusual');
+ return o.join('; ')+'.'};
+async function pullLive(k){const own=[...new Set([...H.map(h=>h.id),...X.filter(i=>/new|wait|paper/.test(i.st)).map(i=>uid(i.sym)),...C.map(x=>uid(x.sym))])],q={},w=x=>k==='all'||k===x;
+ if(w('td')||w('st')||w('tr')){if(own.length)q.s=own.map(nse).join(',');q.i='INDEXNSE:NIFTY_50,INDEXBOM:SENSEX,INDEXNSE:NIFTY_BANK,CURRENCY:USDINR,INDEXSP:.INX'}
+ if(w('tr'))q.m=BIG.map(b=>b.s).join(',');if(w('ipo'))q.ipo=1;if(!Object.keys(q).length)return 0;
+ const j=await feed(q),at=hm(Date.now());let n=0;
+ for(const[s,z]of Object.entries(j.s||{})){const id=uid(s),p=num(z.price);if(!(p>0))continue;n++;const h=H.find(x=>x.id===id),ta=z.time?hm(z.time):at;
+  if(h){const m=today().slice(0,7),hist=[...(h.hist||[]).filter(y=>y.m!==m),{m,p}].slice(-13);live('holdings/'+id,{price:p,asOf:ta,chg:num(z.chg),hi:num(z.hi)||h.hi||null,lo:num(z.lo)||h.lo||null,hist,url:'https://www.google.com/finance/quote/'+encodeURIComponent(s)+':NSE'})}
+  for(const i of X)if(uid(i.sym)===id&&/new|wait|paper/.test(i.st))live('ideas/'+i.id,{now:p,nowAt:ta});for(const x of C)if(uid(x.sym)===id)live('closed/'+x.id,{now:p})}
+ if(n)lastPx=box.px=at;
+ if(j.i){const nm=['Nifty 50','Sensex','Bank Nifty','US dollar','S&P 500'];box.mk=q.i.split(',').map((s,x)=>({n:nm[x],p:num(j.i[s]?.price),c:num(j.i[s]?.chg)})).filter(x=>x.p)}
+ if(j.m){const a=BIG.map(b=>({...b,...j.m[b.s]})).map(b=>({s:b.s,n:b.n,c:b.c,px:num(b.price),p:num(b.chg),v:num(b.vol),va:num(b.avgvol)})).filter(b=>b.px&&b.p!=null),nf=num(j.i?.['INDEXNSE:NIFTY_50']?.chg);
+  if(a.length>20){const by=[...a].sort((x,y)=>y.p-x.p),mk=(k,l)=>l.map(x=>({kind:k,sym:x.s,name:x.n+' · '+x.c,price:x.px,chg:x.p,why:why(x,a,nf),news:'https://news.google.com/search?q='+encodeURIComponent(x.n+' share')+'&hl=en-IN&gl=IN&ceid=IN:en',asOf:'Google Finance, '+at}));
+   box.docs['trend/live']={t:Date.now(),d:{items:[...mk('vol',a.filter(x=>x.va&&x.v/x.va>=1.5).sort((x,y)=>y.v/y.va-x.v/x.va).slice(0,6)),...mk('up',by.filter(x=>x.p>0).slice(0,6)),...mk('down',by.reverse().filter(x=>x.p<0).slice(0,6))]}}}}
+ if(j.ipo){const t=j.ipo.replace(/\s+/g,' '),low=t.toLowerCase();let g=0;for(const i of I){if(!i.hi)continue;const nm=i.name.toLowerCase().replace(/\s+(ltd|limited|ipo)\.?$/,'');for(let a=low.indexOf(nm);a>=0;a=low.indexOf(nm,a+1)){const z=t.slice(a+nm.length,a+nm.length+420);if(!new RegExp('₹\\s*'+String(i.hi).replace('.','\\.')+'(?![\\d,])').test(z))continue;const m=z.match(/([+−-]?)\s*₹\s*([\d,.]+)\s*\(\s*[+−-]?[\d.]+\s*%/),s=z.match(/([\d,]+(?:\.\d+)?)\s*x(?![a-z])/i);if(!m)break;g++;live('ipos/'+i.id,{gmp:(/[−-]/.test(m[1])?-1:1)*+m[2].replace(/,/g,''),gmpAt:'IPO Index, '+at+'.',gmpUrl:'https://ipoindex.in/',...(s?{sub:+s[1].replace(/,/g,''),asOf:'total from IPO Index, '+at}:{})});break}}n+=g;if(k==='ipo'&&!g)throw Error('ipo')}
+ keep();return n}
+function strip(){const a=box.mk||[];$('mk').hidden=!a.length;$('mk').innerHTML=a.map(x=>`<div>${esc(x.n)}<b>${Number(x.p).toLocaleString('en-IN',{maximumFractionDigits:x.p<1000?2:0})}</b>${x.c!=null?`<span class="${cl(x.c)}">${pc(x.c)}</span>`:''}</div>`).join('')}
+
+/* ---- inside Claude: web search, not live ---- */
+const ask=p=>sample.json(p,{webSearch:true}).then(j=>Array.isArray(j?.items)?j.items:[]);
+const web={
+st:async()=>{const a=await ask(`Today is ${today()} (India). Search the web for the latest NSE share price in rupees of each: ${H.map(h=>h.id+' ('+h.name+')').join('; ')}. Use only a price whose date you can see on the page; never guess or use memory. Omit any stock you cannot confirm. Answer only JSON: {"items":[{"sym":"SYMBOL","price":123.4,"date":"YYYY-MM-DD","time":"HH:MM or close","url":"https source page"}]}`);let n=0,odd=[];for(const x of a){const h=H.find(h=>h.id===x.sym);if(!h||!(+x.price>0)||!D.test(x.date)||x.date>today())continue;if(Math.abs(x.price-h.price)/h.price>.12){odd.push(h.id);continue}const{id,...o}=h;if(await put('holdings/'+id,{...o,price:+x.price,chg:null,asOf:fd(x.date)+(x.time?', '+String(x.time).slice(0,12):''),url:x.url||''}))n++}return n+' prices updated'+(odd.length?'. Not saved, looks wrong: '+odd.join(', '):'')},
+tr:async()=>{const it=(await ask(`Today is ${today()} (India). Search the web for NSE stocks that stand out in the latest trading session: up to 6 with unusual volume (kind "vol"), up to 6 top gainers (kind "up") and up to 6 top losers (kind "down"). Prefer Nifty 500 companies over tiny illiquid ones. For each one search for the reason. Use only figures seen on dated pages, null when unknown, never guess. why = the reported reason in under 16 words, or "" if none is reported. Answer only JSON: {"items":[{"kind":"vol|up|down","sym":"NSE SYMBOL","name":"","price":null,"chg":null,"why":"","asOf":"site, date and time","url":"https source page"}]}`)).filter(x=>x&&/^(vol|up|down)$/.test(x.kind)&&/^[A-Z0-9&-]{1,20}$/.test(x.sym)).slice(0,18).map(x=>({kind:x.kind,sym:x.sym,name:String(x.name||'').slice(0,80),price:num(x.price),chg:num(x.chg),why:String(x.why||'').slice(0,140),asOf:String(x.asOf||'').slice(0,80),url:x.url||''}));if(!it.length)return'No new trending list found';await put('trend/latest',{items:it});return'Trending list updated'},
+ev:async()=>{const it=(await ask(`Today is ${today()} (India). Search the web for dated events in the next 40 days that can move the Indian share market: results dates of ${H.map(h=>h.id).join(', ')} and large companies (k "res"), RBI policy, Union Budget, India and US inflation, US Fed (k "eco"), other company events of the stocks named (k "co"). Only dates seen on pages, never guess. why = what it can move, one short line. sym = which of the stocks named it affects. exp = true if the date is only expected. Answer only JSON: {"items":[{"d":"YYYY-MM-DD","t":"","k":"res|eco|co","why":"","sym":[],"exp":false}]}`)).filter(x=>x&&D.test(x.d)&&x.d>=today()&&x.t).slice(0,40).map(x=>({d:x.d,t:String(x.t).slice(0,120),k:/^(res|eco|co)$/.test(x.k)?x.k:'co',why:String(x.why||'').slice(0,160),sym:Array.isArray(x.sym)?x.sym.map(String).slice(0,12):[],exp:!!x.exp})),old=(E?.items||[]).filter(e=>e.d>=today()&&!it.some(x=>x.d===e.d&&x.k===e.k));if(!it.length)return'No new events found';await put('events/latest',{at:stamp(),note:E?.note||'',items:[...it,...old].sort((a,b)=>a.d.localeCompare(b.d))});return'Events updated'},
+ipo:async()=>{const a=await ask(`Today is ${today()} (India). Search the web for all Indian IPOs (mainboard and SME) open for bidding now, opening in the next 15 days, or closed and not yet listed. Use investorgain.com and ipoindex.in for names, dates, price, lot, subscription and grey market premium (gmp, rupees per share), and say which site and time in gmpAt. Use only facts seen on pages; null when unknown, never guess, and never turn a missing GMP into 0. min = minimum rupees for an individual investor, lot = shares for that minimum. qib and ret = subscription times. Answer only JSON: {"items":[{"name":"","type":"Mainboard|SME","sector":"","open":"YYYY-MM-DD","close":"YYYY-MM-DD","list":"YYYY-MM-DD","lo":0,"hi":0,"lot":0,"min":0,"sub":null,"qib":null,"ret":null,"asOf":"site, date and time of subscription","url":"https source page","gmp":null,"gmpAt":"site, date and time","gmpUrl":"https source page"}]}`);let c=0;const n=s=>s.toLowerCase().replace(/\b(ltd|limited|ipo)\b/g,'').replace(/[^a-z0-9]/g,'');for(const x of a){if(!x?.name||!D.test(x.open)||!D.test(x.close)||x.open>x.close||!(x.close>=today()||D.test(x.list)&&x.list>=today())||!(+x.hi>0))continue;let g=num(x.gmp);if(g!=null&&Math.abs(g)>x.hi*1.5)g=null;const old=I.find(i=>n(i.name)===n(String(x.name))),id=old?.id||n(String(x.name)).slice(0,60)||'x'+Date.now();if(await put('ipos/'+id,{name:String(x.name).slice(0,80),type:x.type==='SME'?'SME':old?.type||'Mainboard',sector:String(x.sector||old?.sector||'').slice(0,80),open:x.open,close:x.close,list:D.test(x.list)?x.list:old?.list||'',lo:num(x.lo)||+x.hi,hi:+x.hi,lot:num(x.lot)||old?.lot||0,min:num(x.min)||old?.min||0,sub:num(x.sub),qib:num(x.qib),ret:num(x.ret),asOf:String(x.asOf||fd(today())).slice(0,80),url:x.url||'',gmp:g??old?.gmp??null,gmpAt:g==null?old?.gmpAt||'':String(x.gmpAt||fd(today())).slice(0,80),gmpUrl:g==null?old?.gmpUrl||'':x.gmpUrl||''}))c++}return c?c+' IPOs updated':'No new IPO data found'}};
+async function refresh(k,quiet){if(busy||!ready)return;busy=true;document.querySelectorAll('[data-rf],#all').forEach(b=>b.disabled=true);
+ if(OFF){stat(k,'Getting the latest…');const m=[];let bad=false;
+  try{const p=await pull();emitAll();m.push(p==='ok'?'Claude’s analysis: '+hm(box.at):p==='nokey'?'Claude data key is not set':'The Claude data key is wrong');bad=p!=='ok'}catch(e){m.push(navigator.onLine===false?'No internet':'Claude’s file could not be read');bad=true}
+  if(k!=='ev'){if(!box.feed){m.push('live prices are not connected yet (open ⚙️)');bad=true}else try{const n=await pullLive(k);emitAll();m.push(n?(k==='ipo'?'GMP ':'live prices ')+hm(Date.now()):'no live prices came back')}catch(e){m.push(e.message==='ipo'?'live GMP not found, older GMP kept':'live prices failed, older prices kept');bad=true}}
+  strip();stocks();stat(k,m.join(' · '),bad?'o':'mut');if(!quiet)toast(bad?'Finished, but check the note under the button.':'Updated')}
+ else if(!sample)stat(k,'Refresh works only when you are signed in to Claude.','o');
+ else for(const x of k==='all'?['st','tr','ev','ipo']:[k==='td'?'st':k]){stat(x,'Searching the web. This can take a minute or two…');if(x==='st')stat('td','Searching the web…');try{const t=await web[x]()+' · '+stamp();stat(x,t);if(x==='st')stat('td',t)}catch(e){const t=e?.code==='rate_limited'?'Limit reached. Try again later.':'Search did not work. Try again in a while.';stat(x,t,'o');if(x==='st')stat('td',t,'o')}}
+ busy=false;document.querySelectorAll('[data-rf],#all').forEach(b=>b.disabled=false)}
+$('all').onclick=()=>refresh('all');
+$('gear').onclick=()=>{$('z-feed').value=box.feed;$('z-key').value=box.key;$('set').showModal()};$('z-x').onclick=()=>$('set').close();
+$('setf').onsubmit=e=>{e.preventDefault();const f=$('z-feed').value.trim(),k=$('z-key').value.trim();if(f&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(f)){toast('The link must start with https://script.google.com/macros/s/ and end with /exec');return}box.feed=f;box.key=k;if(!keep())toast('Could not save on this phone.');$('set').close();refresh('all')};
+$('z-c').onclick=async()=>{const o=[];for(const[p,r]of Object.entries(box.docs)){if(!r.u)continue;const[c,id]=p.split('/'),d=r.d,b=r.b;if(c==='holdings')o.push(d?`${id}: ${d.qty} shares, average ${d.avg}${d.plan?.stop?`, stop ${d.plan.stop}, target ${d.plan.target||'none'}, ${d.plan.st==='ok'?'approved':'not approved'}`:''}`:`${id}: removed`);if(c==='ideas')o.push(d?`Idea ${d.sym}: ${{check:'please analyse',paper:'paper trade',bought:'bought',no:'rejected',closed:'closed'}[d.st]||d.st} (from ${d.src||'me'})`:'');if(c==='closed'&&d)o.push(`Sold ${d.qty} ${d.sym} at ${d.sell} on ${d.day}${d.why?': '+d.why:''}`);if(c==='funds'&&d)o.push(`Fund ${d.name}: invested ${d.inv}, value ${d.val}`);if(c==='conf'&&d)o.push(`Risk ${d.risk}%, cash ${d.cash??'not set'}`)}
+ const t=o.filter(Boolean);if(!t.length){toast('You have made no changes on this phone.');return}try{await navigator.clipboard.writeText('Update my portfolio and My Market Check with these changes from my phone app:\n'+t.join('\n'));toast('Copied. Paste it in the STOCK MARKET project chat.')}catch(e){toast('Could not copy on this phone.')}};
+function start(d){if(d?.S)S={...S,...d.S};tab(S.tab);if(d?.f)setTimeout(()=>form(d.f.id,d.f),0)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,f:$('dlg').open?{id:edit,sym:$('f-sym').value,name:$('f-name').value,qty:$('f-qty').value,avg:$('f-avg').value,price:$('f-price').value,stop:$('f-stop').value,target:$('f-target').value}:null}));
+tab('td');hot?.ready?hot.ready(start):start(hot?.data);
+(async()=>{const slow=setTimeout(()=>say('Loading is taking long. Check that you are signed in to Claude.'),10000);
+ if(OFF){db=local;$('gear').hidden=false;lastPx=box.px||'';const m=location.hash.match(/k=([\w-]{40,50})/);if(m){box.key=m[1];keep();history.replaceState(null,'',location.pathname)}
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+ else{try{db=await window.claude?.use?.('db')}catch(e){}}
+ if(!db){clearTimeout(slow);say('Could not open your saved data. Sign in to Claude and open this again.');$('tot').textContent='—';$('pl').textContent='';return}
+ const need=new Set(['holdings','ipos']),draw=()=>{stocks();ipos();trend();day();ideas();evs()},sub=(c,f)=>db.collection(c).onSnapshot(s=>{f(s.docs.map(x=>({...x.data(),id:x.id})));need.delete(c);if(!need.size){ready=true;clearTimeout(slow);if(!OFF||box.key)say('');draw()}},()=>{clearTimeout(slow);say('Could not open the data. Sign in with the account that made this app.')});
+ sub('holdings',a=>H=a);sub('ipos',a=>I=a.sort((x,y)=>(x.type==='SME')-(y.type==='SME')||(x.close||'').localeCompare(y.close||'')||x.name.localeCompare(y.name)));sub('funds',a=>F=a);sub('marks',a=>K=Object.fromEntries(a.map(x=>[x.id,x.v])));sub('ideas',a=>X=a);sub('events',a=>E=a.find(x=>x.id==='latest')||null);sub('closed',a=>C=a);sub('conf',a=>{G={risk:1,...(a.find(x=>x.id==='main')||{})};if(!$('cfg').contains(document.activeElement)){$('c-risk').value=G.risk;$('c-cash').value=G.cash??''}});sub('brief',a=>B=a.find(x=>x.id==='latest')||null);sub('trend',a=>{T=a.find(x=>x.id==='latest')||null;V=a.find(x=>x.id==='live')||null});
+ if(OFF){strip();if(!box.key)say('Welcome. Open ⚙️ and enter your Claude data key to load your stocks.');else{refresh('all',true);
+  const open9=()=>{const p=new Date(Date.now()+198e5),n=p.getUTCHours()*60+p.getUTCMinutes();return p.getUTCDay()%6&&n>=555&&n<=935};let last=Date.now();
+  const tick=()=>{if(document.visibilityState==='visible'&&box.feed&&Date.now()-last>3e5&&open9()){last=Date.now();refresh('td',true)}};setInterval(tick,3e4);document.addEventListener('visibilitychange',tick)}}
+ else stat('all','Inside Claude, refresh uses web search and is not live.')})();
+(async()=>{if(OFF)return;try{const s=await window.claude?.use?.('sample');if(s&&(await s.limits()).webSearch)sample=s}catch(e){}})();
+}</script></body></html>
